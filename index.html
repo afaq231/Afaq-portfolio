@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Afaq | Mobile Application Developer</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" />
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: 'Inter', 'Segoe UI', sans-serif;
+      color: #e2e2f0;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #050510 0%, #0f0a2e 20%, #2d1b69 40%, #6d28d9 55%, #2d1b69 70%, #0f0a2e 85%, #050510 100%);
+      background-size: 500% 500%;
+      animation: gradientShift 25s ease infinite;
+      position: relative;
+    }
+    @keyframes gradientShift {
+      0% { background-position: 0% 50%; }
+      25% { background-position: 50% 0%; }
+      50% { background-position: 100% 50%; }
+      75% { background-position: 50% 100%; }
+      100% { background-position: 0% 50%; }
+    }
+    #snowCanvas {
+      position: fixed;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      pointer-events: none;
+      z-index: 9998;
+    }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0b0b1a; }
+    ::-webkit-scrollbar-thumb { background: #2d2d50; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4a4a7a; }
+
+    /* Sidebar gradient border */
+    .profile-border {
+      background: linear-gradient(135deg, #7c3aed, #3b82f6, #06b6d4);
+      padding: 3px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+    .profile-border img, .profile-placeholder {
+      border-radius: 50%;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Glass card */
+    .glass {
+      background: rgba(255,255,255,0.04);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255,255,255,0.06);
+    }
+
+    /* Project card image */
+    .project-img {
+      height: 180px;
+      border-radius: 12px 12px 0 0;
+      overflow: hidden;
+    }
+    .project-img img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 9999;
+      background: rgba(0,0,0,0.7);
+      backdrop-filter: blur(8px);
+      display: flex; align-items: center; justify-content: center;
+      opacity: 0; pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    .modal-overlay.active {
+      opacity: 1; pointer-events: auto;
+    }
+    .modal-content {
+      background: #12122a;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 24px;
+      max-width: 680px;
+      width: 95%;
+      max-height: 90vh;
+      overflow-y: auto;
+      transform: scale(0.92) translateY(20px);
+      transition: transform 0.35s ease;
+    }
+    .modal-overlay.active .modal-content {
+      transform: scale(1) translateY(0);
+    }
+
+    /* Carousel */
+    .carousel-container {
+      position: relative;
+      overflow: hidden;
+      border-radius: 16px;
+      height: 360px;
+      background: #1a1a3a;
+    }
+    .carousel-track {
+      display: flex;
+      transition: transform 0.5s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      height: 100%;
+    }
+    .carousel-slide {
+      min-width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    .carousel-slide img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      padding: 10px;
+    }
+    .slide-caption {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(transparent, rgba(0,0,0,0.8));
+      padding: 30px 16px 14px;
+      text-align: center;
+      font-size: 0.85rem;
+      color: #e2e2f0;
+      line-height: 1.5;
+      pointer-events: none;
+    }
+    .carousel-btn {
+      position: absolute;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(0,0,0,0.5);
+      color: #fff;
+      border: none;
+      width: 36px; height: 36px;
+      border-radius: 50%;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.2s;
+      z-index: 2;
+    }
+    .carousel-btn:hover { background: rgba(124,58,237,0.7); }
+    .carousel-prev { left: 10px; }
+    .carousel-next { right: 10px; }
+    .carousel-dots {
+      display: flex; justify-content: center; gap: 8px;
+      position: absolute; bottom: 12px; left: 0; right: 0;
+      z-index: 3;
+    }
+    .carousel-dots span {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: rgba(255,255,255,0.2);
+      cursor: pointer; transition: 0.3s;
+    }
+    .carousel-dots span.active { background: #7c3aed; width: 22px; border-radius: 4px; }
+    @media (max-width: 640px) {
+      .carousel-container { height: 260px; }
+    }
+
+    /* WhatsApp widget */
+    .whatsapp-widget {
+      position: fixed;
+      bottom: 24px; right: 24px;
+      z-index: 5000;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+    }
+    .whatsapp-icon {
+      width: 56px; height: 56px;
+      background: #25D366;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #fff;
+      font-size: 1.6rem;
+      cursor: pointer;
+      box-shadow: 0 6px 24px rgba(37,211,102,0.35);
+      transition: transform 0.2s;
+      position: relative;
+      z-index: 2;
+    }
+    .whatsapp-icon:hover { transform: scale(1.08); }
+    .whatsapp-chatbox {
+      background: #12122a;
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 16px 16px 16px 4px;
+      width: 280px;
+      padding: 18px;
+      margin-bottom: 12px;
+      opacity: 0;
+      transform: translateY(12px) scale(0.95);
+      pointer-events: none;
+      transition: all 0.3s ease;
+      box-shadow: 0 12px 40px rgba(0,0,0,0.5);
+    }
+    .whatsapp-widget:hover .whatsapp-chatbox {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+      pointer-events: auto;
+    }
+
+    /* Skill tag */
+    .skill-tag {
+      background: rgba(124,58,237,0.15);
+      border: 1px solid rgba(124,58,237,0.2);
+      border-radius: 50px;
+      padding: 4px 14px;
+      font-size: 0.75rem;
+      color: #c4b5fd;
+    }
+
+    /* Form input */
+    .form-input {
+      width: 100%;
+      padding: 14px 16px;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid rgba(255,255,255,0.08);
+      border-radius: 12px;
+      color: #e2e2f0;
+      outline: none;
+      transition: 0.3s;
+      font-size: 0.95rem;
+    }
+    .form-input:focus { border-color: #7c3aed; box-shadow: 0 0 0 3px rgba(124,58,237,0.15); }
+    .form-input::placeholder { color: #6b6b8a; }
+
+    /* Responsive sidebar */
+    @media (max-width: 1023px) {
+      .sidebar-desktop { display: none; }
+      .sidebar-mobile { display: flex !important; }
+    }
+    @media (min-width: 1024px) {
+      .sidebar-mobile { display: none !important; }
+      .sidebar-desktop { display: flex; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ===== MOBILE SIDEBAR (Top bar) ===== -->
+  <div class="sidebar-mobile fixed top-0 left-0 w-full z-50 p-3" style="display:none;background:rgba(11,11,26,0.92);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,0.06);">
+    <div class="flex items-center gap-3">
+      <div class="profile-border w-10 h-10 flex-shrink-0">
+        <img src="assest/afaq.png" alt="Afaq" class="w-full h-full rounded-full object-cover" />
+      </div>
+      <div class="flex-1 min-w-0">
+        <div class="text-sm font-bold text-white truncate">Afaq</div>
+        <div class="text-xs text-gray-400 truncate">Mobile App Developer</div>
+      </div>
+      <div class="flex gap-2">
+        <a href="https://github.com/afaq231" target="_blank" class="text-gray-400 hover:text-white text-sm"><i class="fab fa-github"></i></a>
+        <a href="https://www.linkedin.com/in/afaq231/" target="_blank" class="text-gray-400 hover:text-white text-sm"><i class="fab fa-linkedin-in"></i></a>
+        <a href="https://www.fiverr.com/s/gDA911b" target="_blank" class="text-gray-400 hover:text-white text-sm"><i class="fas fa-bolt"></i></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LAYOUT ===== -->
+  <div class="flex min-h-screen">
+
+    <!-- ===== LEFT SIDEBAR (Desktop fixed) ===== -->
+    <aside class="sidebar-desktop fixed top-0 left-0 w-80 h-screen flex flex-col items-center justify-center p-8 z-40" style="background:rgba(11,11,26,0.6);backdrop-filter:blur(20px);border-right:1px solid rgba(255,255,255,0.05);">
+      <div class="text-center max-w-xs">
+        <!-- Profile -->
+        <div class="profile-border w-32 h-32 mx-auto mb-5">
+          <img src="assest/afaq.png" alt="Afaq" class="w-full h-full rounded-full object-cover" />
+        </div>
+        <!-- Name -->
+        <h1 class="text-3xl font-extrabold text-white mb-1">Afaq</h1>
+        <!-- Title -->
+        <p class="text-purple-300 font-medium text-sm mb-3">Mobile Application Developer</p>
+        <!-- Bio -->
+        <p class="text-gray-400 text-xs leading-relaxed mb-6">
+          Flutter & Dart specialist. I build clean, performant cross-platform apps with pixel-perfect UIs and scalable architectures.
+        </p>
+        <!-- Social -->
+        <div class="flex justify-center gap-4">
+          <a href="https://github.com/afaq231" target="_blank" class="w-10 h-10 rounded-full flex items-center justify-center text-gray-400 border border-white/10 hover:bg-purple-600/20 hover:text-purple-300 hover:border-purple-500/30 transition-all"><i class="fab fa-github"></i></a>
+          <a href="https://www.linkedin.com/in/afaq231/" target="_blank" class="w-10 h-10 rounded-full flex items-center justify-center text-gray-400 border border-white/10 hover:bg-purple-600/20 hover:text-purple-300 hover:border-purple-500/30 transition-all"><i class="fab fa-linkedin-in"></i></a>
+          <a href="https://www.fiverr.com/s/gDA911b" target="_blank" class="w-10 h-10 rounded-full flex items-center justify-center text-gray-400 border border-white/10 hover:bg-purple-600/20 hover:text-purple-300 hover:border-purple-500/30 transition-all"><i class="fas fa-bolt"></i></a>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===== RIGHT MAIN CONTENT ===== -->
+    <main class="flex-1 ml-80 pt-4 pb-10 px-6 md:px-10 lg:px-14" style="padding-top: 20px;">
+
+      <!-- Spacer for mobile top bar -->
+      <div class="h-14 lg:h-0"></div>
+
+      <!-- ===== INTRODUCTION / HERO SECTION ===== -->
+      <section id="intro" class="mb-16">
+        <div class="glass rounded-2xl p-8 md:p-10 max-w-4xl" style="border:1px solid rgba(255,255,255,0.06);position:relative;overflow:hidden;">
+          <div class="absolute top-0 right-0 w-72 h-72 bg-purple-500/5 rounded-full blur-3xl pointer-events-none"></div>
+          <div class="relative z-10">
+            <div class="flex items-center gap-3 mb-6">
+              <div class="w-1 h-6 bg-purple-500 rounded-full"></div>
+              <h2 class="text-2xl font-bold text-white">About Me</h2>
+              <div class="flex-1 h-px bg-white/5 ml-4"></div>
+            </div>
+            <p class="text-gray-300 leading-relaxed text-base md:text-lg">
+              Hi, I'm Afaq. I am a passionate Flutter Developer dedicated to building clean, high-performance, and pixel-perfect mobile applications. I thrive on translating complex problems into elegant, user-friendly mobile experiences. Whether it's crafting smooth animations, managing complex app states, or structuring scalable code, I treat every project as an opportunity to build something exceptional.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== PROJECTS SECTION ===== -->
+      <section id="projects" class="mb-16">
+        <div class="flex items-center gap-3 mb-10 mt-4">
+          <div class="w-1 h-6 bg-purple-500 rounded-full"></div>
+          <h2 class="text-2xl font-bold text-white">Projects</h2>
+          <div class="flex-1 h-px bg-white/5 ml-4"></div>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6" id="projectsGrid"></div>
+      </section>
+
+      <!-- ===== PRACTICE & R&D PROJECTS SECTION ===== -->
+      <section id="practice" class="mb-16">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-1 h-6 bg-purple-500 rounded-full"></div>
+          <h2 class="text-2xl font-bold text-white">Practice &amp; R&amp;D Projects</h2>
+          <div class="flex-1 h-px bg-white/5 ml-4"></div>
+        </div>
+        <p class="text-gray-400 text-sm mb-8 max-w-3xl">To constantly push my boundaries and master advanced mobile architectures, I actively build clones and technical prototypes. These practice sessions allow me to experiment with complex state management, real-time databases, and complex UI flows in a sandbox environment.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl">
+          <!-- WhatsApp Clone Card -->
+          <div class="practice-card glass rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-xl" style="border:1px solid rgba(255,255,255,0.06);" data-practice="0">
+            <div class="h-40 overflow-hidden">
+              <img src="assest/whatsapp/whatsapp.png" alt="WhatsApp Clone" class="w-full h-full object-cover" />
+            </div>
+            <div class="p-6">
+              <h3 class="text-base font-bold text-white mb-2">WhatsApp Clone</h3>
+              <p class="text-xs text-gray-400 leading-relaxed mb-4">A feature-rich chat application replica built to test real-time data synchronization, local caching, and custom media-sharing layouts.</p>
+              <div class="flex flex-wrap gap-2">
+                <span class="skill-tag">Flutter</span>
+                <span class="skill-tag">Dart</span>
+                <span class="skill-tag">State Management</span>
+                <span class="skill-tag">Firebase / WebSockets</span>
+              </div>
+            </div>
+          </div>
+          <!-- ATM App Card -->
+          <div class="practice-card glass rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-xl" style="border:1px solid rgba(255,255,255,0.06);" data-practice="1">
+            <div class="h-40 overflow-hidden">
+              <img src="assest/atm/atm.png" alt="ATM Simulation App" class="w-full h-full object-cover" />
+            </div>
+            <div class="p-6">
+              <h3 class="text-base font-bold text-white mb-2">ATM Simulation App</h3>
+              <p class="text-xs text-gray-400 leading-relaxed mb-4">A secure and logical state-driven application designed to simulate banking transactions, PIN validation, balance updates, and transaction history tracking.</p>
+              <div class="flex flex-wrap gap-2">
+                <span class="skill-tag">Flutter</span>
+                <span class="skill-tag">Dart</span>
+                <span class="skill-tag">Local Storage</span>
+                <span class="skill-tag">State Management</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== CONTACT SECTION ===== -->
+      <section id="contact" class="mb-10">
+        <div class="flex items-center gap-3 mb-6">
+          <div class="w-1 h-6 bg-purple-500 rounded-full"></div>
+          <h2 class="text-2xl font-bold text-white">Contact Me</h2>
+          <div class="flex-1 h-px bg-white/5 ml-4"></div>
+        </div>
+        <p class="text-gray-400 text-sm mb-8 max-w-lg">Prefer direct messaging? Reach out via email or WhatsApp and I'll respond within 24 hours.</p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl">
+          <!-- Email Card -->
+          <a href="mailto:afaq74251@gmail.com?subject=Portfolio%20Inquiry" target="_blank" class="group relative block glass rounded-2xl p-8 text-center transition-all duration-300 hover:-translate-y-2" style="border:1px solid rgba(255,255,255,0.06);">
+            <div class="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" style="background:linear-gradient(135deg, rgba(124,58,237,0.08), rgba(59,130,246,0.05));"></div>
+            <p class="text-sm font-medium text-gray-400 mb-1 relative z-10">Email</p>
+            <p class="text-base font-semibold text-white group-hover:text-purple-300 transition-colors duration-300 break-all relative z-10">afaq74251@gmail.com</p>
+            <div class="mt-5 w-14 h-14 mx-auto rounded-2xl flex items-center justify-center text-2xl transition-all duration-300 group-hover:scale-110 group-hover:shadow-lg relative z-10" style="background:linear-gradient(135deg, rgba(124,58,237,0.15), rgba(59,130,246,0.15));color:#a78bfa;border:1px solid rgba(124,58,237,0.15);">
+              <i class="fas fa-envelope"></i>
+            </div>
+            <p class="text-xs text-gray-500 mt-4 group-hover:text-purple-400/70 transition-colors duration-300 relative z-10">Click to open your email client</p>
+          </a>
+          <!-- WhatsApp Card -->
+          <a href="https://wa.me/923475264627?text=Hi%20Afaq,%20I%20visited%20your%20portfolio%20and%20would%20like%20to%20discuss%20a%20project." target="_blank" class="group relative block glass rounded-2xl p-8 text-center transition-all duration-300 hover:-translate-y-2" style="border:1px solid rgba(255,255,255,0.06);">
+            <div class="absolute inset-0 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" style="background:rgba(37,211,102,0.05);"></div>
+            <p class="text-sm font-medium text-gray-400 mb-1 relative z-10">WhatsApp</p>
+            <p class="text-base font-semibold text-white group-hover:text-green-400 transition-colors duration-300 relative z-10">+92 347 5264627</p>
+            <div class="mt-5 w-14 h-14 mx-auto rounded-2xl flex items-center justify-center text-2xl transition-all duration-300 group-hover:scale-110 group-hover:shadow-lg relative z-10" style="background:rgba(37,211,102,0.12);color:#25D366;border:1px solid rgba(37,211,102,0.15);">
+              <i class="fab fa-whatsapp"></i>
+            </div>
+            <p class="text-xs text-gray-500 mt-4 group-hover:text-green-400/70 transition-colors duration-300 relative z-10">Click to chat on WhatsApp</p>
+          </a>
+        </div>
+      </section>
+
+      <!-- Footer note -->
+      <p class="text-center text-gray-600 text-xs pb-4">&copy; 2026 Afaq. Built with Flutter &amp; passion.</p>
+    </main>
+  </div>
+
+  <!-- ===== PROJECT DETAIL MODAL ===== -->
+  <div class="modal-overlay" id="projectModal">
+    <div class="modal-content p-0">
+      <button id="modalClose" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-purple-600 transition z-10" style="position:absolute;top:14px;right:14px;"><i class="fas fa-times text-sm"></i></button>
+      <div class="carousel-container rounded-t-2xl rounded-b-none" id="modalCarousel">
+        <div class="carousel-track" id="carouselTrack"></div>
+        <button class="carousel-btn carousel-prev" id="carouselPrev"><i class="fas fa-chevron-left text-xs"></i></button>
+        <button class="carousel-btn carousel-next" id="carouselNext"><i class="fas fa-chevron-right text-xs"></i></button>
+        <div class="carousel-dots" id="carouselDots"></div>
+      </div>
+      <div class="p-6 md:p-7">
+        <h3 class="text-xl font-bold text-white mb-4" id="modalTitle">Project Title</h3>
+        <div id="slideDescription" class="text-sm text-purple-300 bg-white/5 rounded-xl px-4 py-3 mb-5 italic border-l-2 border-purple-500"></div>
+        <div class="space-y-4">
+          <div>
+            <h4 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">What Was Built</h4>
+            <p class="text-sm text-gray-300 leading-relaxed" id="modalFeatures"></p>
+          </div>
+          <div>
+            <h4 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Tech Stack</h4>
+            <div class="flex flex-wrap gap-2" id="modalTech"></div>
+          </div>
+          <div>
+            <h4 class="text-xs font-semibold text-gray-400 uppercase tracking-wider mb-2">Key Highlights</h4>
+            <ul class="list-disc list-inside text-sm text-gray-300 space-y-1" id="modalHighlights"></ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== WHATSAPP WIDGET ===== -->
+  <div class="whatsapp-widget">
+    <div class="whatsapp-chatbox" id="whatsappChatbox">
+      <div class="text-sm font-semibold text-white mb-3"><i class="fab fa-whatsapp text-green-400 mr-2"></i>Chat on WhatsApp</div>
+      <textarea id="waMessage" rows="3" class="form-input text-sm mb-3 resize-none" placeholder="Hi Afaq, I'd like to discuss a project..."></textarea>
+      <button id="waSendBtn" class="w-full py-2.5 rounded-xl text-sm font-semibold text-white transition-all" style="background:#25D366;" onmouseover="this.style.opacity='0.85'" onmouseout="this.style.opacity='1'">
+        <i class="fab fa-whatsapp mr-1.5"></i>Send Message
+      </button>
+    </div>
+    <div class="whatsapp-icon"><i class="fab fa-whatsapp"></i></div>
+  </div>
+
+  <script>
+    // ========================
+    // PROJECT DATA
+    // ========================
+    const projects = [
+      {
+        id: 1,
+        title: 'Dental App',
+        cover: '\uD83E\uDDB7',
+        coverBg: 'linear-gradient(135deg, #134e5e, #71b280)',
+        features: 'A complete dental clinic management application featuring multi-role access for administrators, doctors, and patients. Manages prescriptions, appointments, patient records, and billing in one unified dashboard.',
+        tech: ['Flutter', 'Dart', 'Riverpod', 'Cloud Firestore'],
+        highlights: ['Role-based access control (Admin, Doctor, Patient)', 'Secure patient record management with Firestore rules', 'Automated appointment scheduling & reminders', 'Digital prescription generation & history tracking'],
+        folder: 'assest/dental',
+        screenshots: [
+          { file: 'dental.png', desc: 'Main appointment booking screen with dentist selection, time slot picker, and real-time availability display.' },
+          { file: 'dashboard.png', desc: 'Admin dashboard showing patient statistics, today\'s appointments, revenue overview, and quick action buttons.' },
+          { file: 'appointment.png', desc: 'Appointment management panel with calendar view, status tracking, and rescheduling options.' },
+          { file: 'dental2.png', desc: 'Patient profile screen displaying dental history, treatment plans, prescriptions, and upcoming visits.' }
+        ]
+      },
+      {
+        id: 2,
+        title: 'Financial Control App',
+        cover: '\uD83D\uDCB0',
+        coverBg: 'linear-gradient(135deg, #232526, #414345)',
+        features: 'A personal finance tracking and budgeting application helping users log expenses, income, and view financial analytics. Built with Clean Architecture principles for maximum maintainability and testability.',
+        tech: ['Flutter', 'Dart', 'Hive', 'Clean Architecture'],
+        highlights: ['Categorized expense & income tracking', 'Interactive pie charts & spending trends', 'Monthly budget goals with progress indicators', 'Fully offline with Hive local storage'],
+        folder: 'assest/financial',
+        screenshots: [
+          { file: 'control.png', desc: 'Finance dashboard with expense breakdown charts, income vs expense comparison, and monthly budget progress bars.' },
+          { file: 'transection.png', desc: 'Transaction log screen showing all income and expense entries with category filters and search functionality.' },
+          { file: 'buget.png', desc: 'Budget planning screen where users set monthly spending limits and track progress with visual indicators.' }
+        ]
+      },
+      {
+        id: 3,
+        title: 'Travel App',
+        cover: '\uD83C\uDF0D',
+        coverBg: 'linear-gradient(135deg, #0f4c75, #3282b8)',
+        features: 'A feature-rich travel and exploration mobile app designed for seamless trip planning and discovering new destinations. Users can browse curated destinations, view detailed itineraries, save favorites, and get real-time location insights.',
+        tech: ['Flutter', 'Dart', 'Riverpod/BLoC', 'Google Maps API', 'Firebase'],
+        highlights: ['Interactive map with live location tracking', 'Multi-language support for global travelers', 'Offline itinerary caching for no-internet access', 'Real-time weather and destination recommendations'],
+        folder: 'assest/travel',
+        screenshots: [
+          { file: 'travel.png', desc: 'Home screen showcasing popular destinations with stunning visuals and personalized travel recommendations.' },
+          { file: 'map.png', desc: 'Interactive map view with pinned attractions, nearby points of interest, and route planning overlay.' },
+          { file: 'trip.png', desc: 'Detailed trip overview showing day-by-day itinerary, booked activities, hotel details, and transport info.' },
+          { file: 'planner.png', desc: 'Trip planner where users build custom packages by selecting destinations, dates, and activities.' }
+        ]
+      },
+      {
+        id: 4,
+        title: 'Walk Through Screen App',
+        cover: '\uD83D\uDC4B',
+        coverBg: 'linear-gradient(135deg, #0f2027, #203a43, #2c5364)',
+        features: 'An onboarding and interactive walkthrough screens flow designed for modern mobile user registration experiences. Features smooth page transitions, animated illustrations, and skip/navigation controls.',
+        tech: ['Flutter', 'Dart', 'Custom Animations'],
+        highlights: ['Smooth animated page transitions using Flutter animations', 'Skip & Next navigation with completion tracking', 'Responsive layout adapting to different screen sizes', 'Reusable widget architecture for easy customization'],
+        folder: 'assest/walk',
+        screenshots: [
+          { file: 'walkthrough.png', desc: 'First onboarding screen introducing the app\'s value proposition with vibrant illustrations and tagline.' },
+          { file: 'dashboard.png', desc: 'Dashboard walkthrough highlighting the main navigation structure and core feature access points.' }
+        ]
+      }
+    ];
+
+    // ========================
+    // RENDER PROJECT CARDS
+    // ========================
+    const grid = document.getElementById('projectsGrid');
+
+    projects.forEach((p, idx) => {
+      const card = document.createElement('div');
+      card.className = 'glass rounded-2xl overflow-hidden cursor-pointer transition-all duration-300 hover:-translate-y-2 hover:shadow-xl hover:shadow-purple-500/10';
+      card.style.border = '1px solid rgba(255,255,255,0.06)';
+      const firstImg = `${p.folder}/${p.screenshots[0].file}`;
+      card.innerHTML = `
+        <div class="project-img" style="background:${p.coverBg};padding:0;">
+          <img src="${firstImg}" alt="${p.title}" class="w-full h-full object-cover" />
+        </div>
+        <div class="p-5">
+          <h3 class="text-base font-bold text-white mb-1">${p.title}</h3>
+          <p class="text-xs text-gray-400 line-clamp-2 mb-4" style="display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;">${p.features}</p>
+          <button class="view-project-btn text-xs font-semibold px-4 py-2 rounded-full transition-all" style="background:rgba(124,58,237,0.15);color:#c4b5fd;border:1px solid rgba(124,58,237,0.2);" data-index="${idx}">View Project <i class="fas fa-arrow-right ml-1.5 text-[10px]"></i></button>
+        </div>
+      `;
+      grid.appendChild(card);
+    });
+
+    // ========================
+    // MODAL LOGIC
+    // ========================
+    const modal = document.getElementById('projectModal');
+    const modalClose = document.getElementById('modalClose');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalFeatures = document.getElementById('modalFeatures');
+    const modalTech = document.getElementById('modalTech');
+    const modalHighlights = document.getElementById('modalHighlights');
+    const slideDescription = document.getElementById('slideDescription');
+    const carouselTrack = document.getElementById('carouselTrack');
+    const carouselDots = document.getElementById('carouselDots');
+    const carouselPrev = document.getElementById('carouselPrev');
+    const carouselNext = document.getElementById('carouselNext');
+    let currentCarousel = 0;
+    let currentProjectData = null;
+
+    function openModal(project) {
+      currentProjectData = project;
+      currentCarousel = 0;
+      modalTitle.textContent = project.title;
+      modalFeatures.textContent = project.features;
+
+      modalTech.innerHTML = project.tech.map(t => `<span class="skill-tag">${t}</span>`).join('');
+      modalHighlights.innerHTML = project.highlights.map(h => `<li>${h}</li>`).join('');
+
+      carouselTrack.innerHTML = project.screenshots.map(s =>
+        `<div class="carousel-slide" style="background:${project.coverBg};">
+          <img src="${project.folder}/${s.file}" alt="${s.desc}" loading="lazy" />
+          <div class="slide-caption">${s.desc}</div>
+        </div>`
+      ).join('');
+
+      carouselDots.innerHTML = project.screenshots.map((_, i) =>
+        `<span class="${i === 0 ? 'active' : ''}" data-index="${i}"></span>`
+      ).join('');
+
+      updateCarousel(0);
+      modal.classList.add('active');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeModal() {
+      modal.classList.remove('active');
+      document.body.style.overflow = '';
+    }
+
+    function updateCarousel(index) {
+      const slides = carouselTrack.children.length;
+      if (slides === 0) return;
+      if (index < 0) index = slides - 1;
+      if (index >= slides) index = 0;
+      currentCarousel = index;
+      carouselTrack.style.transform = `translateX(-${index * 100}%)`;
+      document.querySelectorAll('#carouselDots span').forEach((dot, i) => {
+        dot.classList.toggle('active', i === index);
+      });
+      if (currentProjectData && currentProjectData.screenshots[index]) {
+        slideDescription.textContent = currentProjectData.screenshots[index].desc;
+      }
+    }
+
+    document.querySelectorAll('.view-project-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const idx = parseInt(btn.dataset.index);
+        openModal(projects[idx]);
+      });
+    });
+
+    modalClose.addEventListener('click', closeModal);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) closeModal();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    carouselPrev.addEventListener('click', () => updateCarousel(currentCarousel - 1));
+    carouselNext.addEventListener('click', () => updateCarousel(currentCarousel + 1));
+    carouselDots.addEventListener('click', (e) => {
+      if (e.target.tagName === 'SPAN') {
+        updateCarousel(parseInt(e.target.dataset.index));
+      }
+    });
+
+    // ========================
+    // PRACTICE PROJECT DATA
+    // ========================
+    const practiceProjects = [
+      {
+        id: 5,
+        title: 'WhatsApp Clone',
+        coverBg: 'linear-gradient(135deg, #075e54, #128c7e)',
+        features: 'A feature-rich chat application replica built to test real-time data synchronization, local caching, and custom media-sharing layouts.',
+        tech: ['Flutter', 'Dart', 'State Management', 'Firebase / WebSockets'],
+        highlights: ['Real-time message sync with Firebase / WebSockets', 'Local caching for offline message access', 'Custom media-sharing layouts (images, voice, documents)', 'Clean chat UI with read receipts & typing indicators'],
+        folder: 'assest/whatsapp',
+        screenshots: [
+          { file: 'whatsapp.png', desc: 'Main chat list screen showing recent conversations with profile avatars, last message previews, and timestamps.' },
+          { file: 'whatsapp (2).png', desc: 'Individual chat screen with message bubbles, media attachments, and an integrated keyboard for text input.' },
+          { file: 'whatsapp (3).png', desc: 'Contact profile view displaying shared media, contact info, and additional chat options.' },
+          { file: 'whatsapp (4).png', desc: 'Status updates screen where users can view and share ephemeral text, image, and video statuses.' }
+        ]
+      },
+      {
+        id: 6,
+        title: 'ATM Simulation App',
+        coverBg: 'linear-gradient(135deg, #1a1a2e, #16213e)',
+        features: 'A secure and logical state-driven application designed to simulate banking transactions, PIN validation, balance updates, and transaction history tracking.',
+        tech: ['Flutter', 'Dart', 'Local Storage', 'State Management'],
+        highlights: ['Secure PIN validation with attempt tracking & lockout', 'Real-time balance updates after deposits & withdrawals', 'Complete transaction history with date & amount logging', 'State-driven UI transitions mimicking real ATM flows'],
+        folder: 'assest/atm',
+        screenshots: [
+          { file: 'atm.png', desc: 'ATM welcome screen with card insertion animation and secure PIN entry interface.' },
+          { file: 'atm (2).png', desc: 'Main menu screen showing options for balance inquiry, cash withdrawal, deposit, and transaction history.' },
+          { file: 'atm (3).png', desc: 'Cash withdrawal screen with preset amount options and custom amount entry for quick transactions.' },
+          { file: 'atm (4).png', desc: 'Transaction history screen listing all past transactions with type, amount, date, and running balance.' }
+        ]
+      }
+    ];
+
+    // ========================
+    // PRACTICE CARDS CLICK
+    // ========================
+    document.querySelectorAll('.practice-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const idx = parseInt(card.dataset.practice);
+        openModal(practiceProjects[idx]);
+      });
+    });
+
+    // ========================
+    // WHATSAPP WIDGET
+    // ========================
+    document.getElementById('waSendBtn').addEventListener('click', () => {
+      const msg = document.getElementById('waMessage').value.trim();
+      if (!msg) { alert('Please type a message first.'); return; }
+      const encoded = encodeURIComponent(msg);
+      window.open(`https://wa.me/923475264627?text=${encoded}`, '_blank');
+    });
+
+
+  </script>
+
+  <canvas id="snowCanvas"></canvas>
+  <script>
+    const canvas = document.getElementById('snowCanvas');
+    const ctx = canvas.getContext('2d');
+    let W, H;
+    function resize() { W = canvas.width = window.innerWidth; H = canvas.height = window.innerHeight; }
+    resize();
+    window.addEventListener('resize', resize);
+
+    const flakes = [];
+    const count = 120;
+    for (let i = 0; i < count; i++) {
+      flakes.push({
+        x: Math.random() * W,
+        y: Math.random() * H,
+        r: Math.random() * 3 + 1,
+        speed: Math.random() * 1 + 0.4,
+        wind: Math.random() * 0.5 - 0.25,
+        opacity: Math.random() * 0.5 + 0.3
+      });
+    }
+
+    function drawSnow() {
+      ctx.clearRect(0, 0, W, H);
+      flakes.forEach(f => {
+        f.y += f.speed;
+        f.x += f.wind;
+        if (f.y > H) { f.y = -f.r; f.x = Math.random() * W; }
+        if (f.x > W) f.x = -f.r;
+        if (f.x < -f.r) f.x = W;
+        ctx.beginPath();
+        ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(255, 255, 255, ${f.opacity})`;
+        ctx.fill();
+      });
+      requestAnimationFrame(drawSnow);
+    }
+    drawSnow();
+  </script>
+</body>
+</html>
